@@ -68,6 +68,16 @@ function dorotape_menu_tree( string $location ): array {
 	// the same way wp_nav_menu() does before it walks the menu.
 	_wp_menu_item_classes_by_context( $items );
 
+	// WordPress drops the #fragment when it compares URLs, so a jump link
+	// such as /#new-products came out as the current page on the homepage
+	// and was painted in the accent. A link to a section is never "you are
+	// here", so it loses the current markers.
+	foreach ( $items as $item ) {
+		if ( false !== strpos( (string) $item->url, '#' ) ) {
+			$item->classes = array_values( array_diff( (array) $item->classes, array( 'current-menu-item', 'current_page_item' ) ) );
+		}
+	}
+
 	$nodes = array();
 	foreach ( $items as $item ) {
 		$nodes[ (int) $item->ID ] = array(

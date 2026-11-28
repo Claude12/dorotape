@@ -341,7 +341,8 @@
   padding: 0;
   border: 0;
   border-radius: calc(var(--radius-2xl) - 2px);
-  background: transparent;
+  // The field's fill, so it runs behind the search button's lane too.
+  background: var(--color-surface);
 }
 
 // On a phone the plugin lifts the form out of the header into its own white
@@ -370,12 +371,13 @@
 // mobile-wrapper variant (which would otherwise strip the fill and radius in
 // the drawer) and wins on source order.
 .site-header__search .dgwt-wcas-search-wrapp .dgwt-wcas-sf-wrapp input[type="search"].dgwt-wcas-search-input {
-  width: 100%;
+  width: calc(100% - var(--spacer-40));
   height: var(--spacer-40);
-  padding: 0 var(--spacer-16) 0 var(--spacer-40);
+  margin-left: var(--spacer-40);
+  padding: 0 var(--spacer-16) 0 0;
   border: 0;
-  border-radius: calc(var(--radius-2xl) - 2px);
-  background-color: var(--color-surface);
+  border-radius: 0 calc(var(--radius-2xl) - 2px) calc(var(--radius-2xl) - 2px) 0;
+  background-color: transparent;
   color: var(--color-foreground);
   font-family: inherit;
   font-size: $font-size-sm;
@@ -389,11 +391,12 @@
   // pirx greys the field on hover, and whitens it on hover while focused.
   // The design's field has no hover state, so both are held to the surface.
   &:hover {
-    background-color: var(--color-surface);
+    background-color: transparent;
   }
 
   &:focus {
     outline: none;
+    background-color: transparent;
     box-shadow: none;
   }
 }
@@ -402,13 +405,19 @@
 // the theme's own icon rather than sitting beside it. pirx pins it with hard
 // pixel offsets measured against its taller field; these re-centre it in the
 // 40px one, with the 16px glyph landing 14px in, as the design's icon does.
+//
+// The button is 24px (the smallest tap target the accessibility checks
+// accept) and sits in its own lane: the input starts at 40px, after it,
+// rather than running underneath it on left padding. The field's fill moves
+// to the wrapper so it still reads as one 40px box.
 .site-header__search .dgwt-wcas-sf-wrapp button.dgwt-wcas-search-submit {
   top: 50%;
-  left: var(--spacer-12);
-  width: 20px;
-  min-width: 20px;
-  height: 20px;
-  min-height: 20px;
+  left: var(--spacer-10);
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
   transform: translateY(-50%);
   background: none;
 
@@ -435,12 +444,12 @@
 // one and the field never jumps as you type.
 .site-header__search .dgwt-wcas-search-filled .dgwt-wcas-sf-wrapp button.dgwt-wcas-search-submit {
   right: auto;
-  left: var(--spacer-12);
+  left: var(--spacer-10);
 }
 
 .site-header__search .dgwt-wcas-search-filled .dgwt-wcas-sf-wrapp input[type="search"].dgwt-wcas-search-input {
   padding-right: var(--spacer-16);
-  padding-left: var(--spacer-40);
+  padding-left: 0;
 }
 
 // The suggestions list is appended to <body>, so it escapes the header's
