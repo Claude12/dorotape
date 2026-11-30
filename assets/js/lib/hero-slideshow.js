@@ -149,7 +149,15 @@ function setup(hero) {
     controls.hidden = false;
     setBars();
     restartBar();
-    fill(imageOf(1));
+    // The second photo waits for the page to finish loading: fetched
+    // straight away it competed with the first one, the page's largest
+    // paint, on a slow phone. The bar runs six seconds, so it is still in
+    // hand well before it shows, and goTo() fills it anyway if not.
+    if (document.readyState === 'complete') {
+      fill(imageOf(1));
+    } else {
+      window.addEventListener('load', () => fill(imageOf(1)), { once: true });
+    }
   }
 
   function stop() {
