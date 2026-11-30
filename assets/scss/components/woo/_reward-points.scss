@@ -76,3 +76,9 @@
 body:has(.site-header.is-drawer-open) rewards-panel {
   display: none;
 }
+
+// It also sat over the product gallery's full-screen lightbox (QA, 30 Nov),
+// so it steps aside while that is open too.
+body:has(.pswp.pswp--open) rewards-panel {
+  display: none;
+}

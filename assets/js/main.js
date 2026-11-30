@@ -42,6 +42,9 @@ const features = [
   initQuickAdd,
   initQtyStep,
   initTestimonials,
+  // Before the toast: it sets the "Continue shopping" link the basket toast
+  // reads as it is raised (Site Edits (1), Product Page row 30).
+  initBreadcrumbRoute,
   initToast,
   initVideo,
   initAccordion,
@@ -52,7 +55,6 @@ const features = [
   initShareBasket,
   initPostGallery,
   initHeroSlideshow,
-  initBreadcrumbRoute,
 ];
 
 document.addEventListener('DOMContentLoaded', () => {

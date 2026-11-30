@@ -5,8 +5,8 @@
  * The page prints its main trail and lists the others in data-routes
  * (inc/single-product.php). The page cache serves one copy to everyone, so
  * the choice is made here, from the category page in document.referrer.
- * The highlighted menu tab and the toast's "Continue shopping" follow the
- * same choice. With scripts off, or arriving from anywhere else, the main
+ * The highlighted menu tab, the category label above the product name and
+ * the toast's "Continue shopping" follow the same choice. With scripts off, or arriving from anywhere else, the main
  * trail stays.
  */
 
@@ -76,6 +76,15 @@ function render(nav, route) {
   list.replaceChildren(...items);
 }
 
+// The category label above the product name is the trail's last category,
+// so it follows the same route (Site Edits (1), Product Page row 30).
+function relabel(route) {
+  const label = document.querySelector('.product-hero__category');
+  const crumb = route.crumbs[route.crumbs.length - 2];
+  if (!label || !crumb || !crumb.label) return;
+  label.textContent = new DOMParser().parseFromString(crumb.label, 'text/html').documentElement.textContent;
+}
+
 function markTab(menuId) {
   if (!menuId) return;
   document.querySelectorAll('[data-menu-item]').forEach((li) => {
@@ -119,6 +128,7 @@ export function initBreadcrumbRoute() {
 
   const route = routes[chosen];
   render(nav, route);
+  relabel(route);
   markTab(route.menu);
   if (route.url && window.dorotapeToastData) window.dorotapeToastData.continueUrl = route.url;
 }
