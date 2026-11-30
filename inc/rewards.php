@@ -971,11 +971,46 @@ function dorotape_rewards_defer_panel(): void {
 	$priority = has_action( 'wp_footer', $callback );
 	remove_action( 'wp_footer', $callback, $priority );
 	add_action( 'wp_footer', 'dorotape_rewards_panel_loader', $priority );
+	add_filter( 'script_loader_tag', 'dorotape_rewards_hold_main_script', 10, 2 );
 }
 add_action( 'template_redirect', 'dorotape_rewards_defer_panel', 20 );
 
 /**
- * The empty slot and the script that fills it once the page is idle.
+ * Hold RewardsWP's main script back until the panel is fetched.
+ *
+ * The script only drives the panel (the product page's points line is the
+ * theme's own markup), but it started its whole framework on every page
+ * load, and that was the longest task on the homepage on a slow phone
+ * (Lighthouse, 30 Nov 2026: about 400ms of blocking). The tag is printed
+ * without its src, and the loader below starts it together with the panel.
+ * The plugin's inline scripts before it (settings, referral and member
+ * tokens) still run as printed.
+ *
+ * @param string $tag    The script markup, with any inline scripts around it.
+ * @param string $handle Script handle.
+ * @return string
+ */
+function dorotape_rewards_hold_main_script( $tag, $handle ) {
+	if ( 'rewardswp-main' !== $handle ) {
+		return $tag;
+	}
+
+	$tags = new WP_HTML_Tag_Processor( $tag );
+	while ( $tags->next_tag( 'script' ) ) {
+		$src = $tags->get_attribute( 'src' );
+		if ( 'rewardswp-main-js' === $tags->get_attribute( 'id' ) && is_string( $src ) && '' !== $src ) {
+			$tags->remove_attribute( 'src' );
+			$tags->set_attribute( 'data-dt-src', $src );
+			$tags->set_attribute( 'type', 'text/plain' );
+			return $tags->get_updated_html();
+		}
+	}
+
+	return $tag;
+}
+
+/**
+ * The empty slot and the script that fills it once the visitor interacts.
  */
 function dorotape_rewards_panel_loader(): void {
 	$url = add_query_arg( 'dt-rewards-panel', '1', home_url( '/' ) );
@@ -999,7 +1034,32 @@ function dorotape_rewards_panel_loader(): void {
 		['pointerdown', 'touchstart', 'keydown'].forEach(function (type) {
 			window.addEventListener(type, function (e) { if (e.isTrusted) acted = true; }, { capture: true, passive: true });
 		});
+		// A button meant to open the panel (My Account's "Spend points" and
+		// "Ways to earn") is asking for it, even when that tap is the one
+		// that starts loading the panel (fill() below).
+		document.addEventListener('click', function (e) {
+			var link = e.isTrusted && e.target.closest ? e.target.closest('a[href*="#rewardswp-"]') : null;
+			if (link) acted = true;
+		}, true);
+		var started = false;
 		function fill() {
+			if (started) return;
+			started = true;
+			// A tap or key press that started the loading was not aimed at
+			// the panel, which did not exist yet, so it does not count as
+			// the visitor asking for it (guard() below).
+			acted = false;
+			// The plugin's own script, held back by
+			// dorotape_rewards_hold_main_script(). Fetched alongside the
+			// panel; its custom element picks the panel up whichever arrives
+			// first.
+			var held = document.getElementById('rewardswp-main-js');
+			if (held && held.getAttribute('data-dt-src')) {
+				var run = document.createElement('script');
+				run.src = held.getAttribute('data-dt-src');
+				run.async = true;
+				document.body.appendChild(run);
+			}
 			fetch(url, { credentials: 'same-origin' })
 				.then(function (r) { return r.ok ? r.text() : ''; })
 				.then(function (html) {
@@ -1098,12 +1158,30 @@ function dorotape_rewards_panel_loader(): void {
 			// starts compact once the panel has had a moment to start.
 			setTimeout(sync, 600);
 		}
-		function idle() {
-			if ('requestIdleCallback' in window) requestIdleCallback(fill, { timeout: 3000 });
-			else setTimeout(fill, 300);
+		/*
+		 * The panel and its script load on the visitor's first scroll, tap,
+		 * key press or mouse move, not on page load. Everyone who reaches
+		 * for the launcher has done one of those first, and a visitor who
+		 * has not touched the page yet is not held up by a framework they
+		 * cannot see working (Lighthouse, 30 Nov 2026). A link meant to
+		 * open the panel loads it straight away.
+		 */
+		var triggers = ['scroll', 'wheel', 'pointerdown', 'pointermove', 'touchstart', 'keydown'];
+		function onFirst(e) {
+			if (e && false === e.isTrusted) return;
+			triggers.forEach(function (type) {
+				window.removeEventListener(type, onFirst, { capture: true, passive: true });
+			});
+			fill();
 		}
-		if (document.readyState === 'complete') idle();
-		else window.addEventListener('load', idle);
+		if (deepLink) {
+			if (document.readyState === 'complete') fill();
+			else window.addEventListener('load', fill);
+		} else {
+			triggers.forEach(function (type) {
+				window.addEventListener(type, onFirst, { capture: true, passive: true });
+			});
+		}
 	})();
 	</script>
 	<?php

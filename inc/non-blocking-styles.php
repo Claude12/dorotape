@@ -79,6 +79,59 @@ function dorotape_non_blocking_style_tag( $tag, $handle, $href, $media ) {
 add_filter( 'style_loader_tag', 'dorotape_non_blocking_style_tag', 10, 4 );
 
 /**
+ * Stylesheets that only need to block the first paint from a given width.
+ *
+ * FiboSearch styles the header search field, which is on screen from tablet
+ * up (.site-header__centre). On a phone the field is only in the drawer, so
+ * its sheet held up the first paint of every page for something nobody sees
+ * until they tap the search icon (Lighthouse, 30 Nov 2026: 150ms on the
+ * homepage). From tablet up it still blocks, so the field never flashes
+ * unstyled. Below that a second copy loads without blocking, in time for the
+ * drawer. The browser fetches the file once.
+ *
+ * @return array<string, string> Handle => min-width from which it blocks.
+ */
+function dorotape_blocking_from_style_handles(): array {
+	return (array) apply_filters(
+		'dorotape_blocking_from_styles',
+		array(
+			'dgwt-wcas-style' => '768px',
+		)
+	);
+}
+
+/**
+ * Rewrite the <link> of each handle that blocks only from a width.
+ *
+ * @param string $tag    The <link> markup.
+ * @param string $handle Style handle.
+ * @param string $href   Stylesheet URL.
+ * @param string $media  Media attribute.
+ * @return string
+ */
+function dorotape_blocking_from_style_tag( $tag, $handle, $href, $media ) {
+	$handles = dorotape_blocking_from_style_handles();
+
+	if ( is_admin() || ! isset( $handles[ $handle ] ) || ( $media && 'all' !== $media ) ) {
+		return $tag;
+	}
+
+	$wide = new WP_HTML_Tag_Processor( $tag );
+	$late = new WP_HTML_Tag_Processor( $tag );
+	if ( ! $wide->next_tag( 'link' ) || ! $late->next_tag( 'link' ) || 'stylesheet' !== strtolower( (string) $wide->get_attribute( 'rel' ) ) ) {
+		return $tag;
+	}
+
+	$wide->set_attribute( 'media', '(min-width: ' . $handles[ $handle ] . ')' );
+	$late->set_attribute( 'id', $handle . '-late-css' );
+	$late->set_attribute( 'media', 'print' );
+	$late->set_attribute( 'onload', "this.media='all'" );
+
+	return $wide->get_updated_html() . $late->get_updated_html();
+}
+add_filter( 'style_loader_tag', 'dorotape_blocking_from_style_tag', 10, 4 );
+
+/**
  * Keep the lightbox markup hidden until its stylesheet arrives.
  *
  * PhotoSwipe's container sits at the end of every product page and only its

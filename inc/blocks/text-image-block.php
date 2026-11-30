@@ -105,7 +105,7 @@ $dt_secondary_is_email = $dt_has_secondary && 0 === stripos( (string) $dt_button
 							'class'    => 'text-image-block__image',
 							'loading'  => 0 === (int) get_query_var( 'block_index', 1 ) ? 'eager' : 'lazy',
 							'decoding' => 'async',
-							'sizes'    => '(min-width: 1400px) 648px, (min-width: 768px) 614px, 100vw',
+							'sizes'    => '(min-width: 1400px) 648px, (min-width: 768px) 614px, calc(100vw - 50px)',
 						)
 					);
 					remove_filter( 'wp_img_tag_add_auto_sizes', '__return_false' );
