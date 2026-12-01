@@ -104,6 +104,28 @@
     text-transform: uppercase;
   }
 
+  // The gold coin icon on a product that earns reward points: the same icon
+  // and gold as the line on the product page, so it reads as the same thing.
+  // Top right, because the sale tag holds the top left.
+  &__reward {
+    position: absolute;
+    top: var(--spacer-12);
+    right: var(--spacer-12);
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--color-navy);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+    color: var(--color-yellow);
+  }
+
+  &__reward-icon {
+    width: 22px;
+    height: 22px;
+  }
+
   // "Shop now": rises into place over the image while the card is hovered.
   &__cta {
     position: absolute;

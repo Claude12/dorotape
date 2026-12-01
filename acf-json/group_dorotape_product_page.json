@@ -694,6 +694,27 @@
             },
             "return_format": "array",
             "allow_in_bindings": 0
+        },
+        {
+            "key": "field_dtprod0042",
+            "label": "Reward badge on product cards",
+            "name": "product_reward_card_label",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "Read aloud by screen readers and shown when hovering the small gold coin icon on product cards for products that earn reward points.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "60",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "Earns reward points",
+            "maxlength": "",
+            "allow_in_bindings": 0,
+            "placeholder": "",
+            "prepend": "",
+            "append": ""
         }
     ],
     "location": [
@@ -714,5 +735,5 @@
     "active": true,
     "description": "Settings the single product page reads on every product: the two background shapes, the Related products headings, and the assurance lines under add to cart.",
     "show_in_rest": 0,
-    "modified": 1795604814
+    "modified": 1796132790
 }

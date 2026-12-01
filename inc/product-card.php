@@ -261,6 +261,12 @@ function dorotape_product_card( WC_Product $product, array $args = array() ): vo
 	// picture the link cards use rather than each card type deciding alone.
 	$dt_image_id    = dorotape_card_image_id( (int) $product->get_image_id() );
 	$dt_name        = $product->get_name();
+	// The gold coin icon the product page shows beside "Earn reward points",
+	// so a shopper can spot the earning products in a list (meeting, 1 Dec
+	// 2026). The label is in Product Page settings.
+	$dt_reward      = function_exists( 'dorotape_product_earns_points' ) && dorotape_product_earns_points( $product )
+		? dorotape_product_page_field( 'product_reward_card_label', __( 'Earns reward points', 'dorotape' ) )
+		: '';
 	?>
 
 	<?php if ( 'card' === $dt_link ) : ?>
@@ -305,6 +311,17 @@ function dorotape_product_card( WC_Product $product, array $args = array() ): vo
 						<span class="product-card__tag"><?php echo esc_html( $dt_tag ); ?></span>
 					<?php endif; ?>
 
+					<?php if ( '' !== $dt_reward ) : ?>
+						<?php
+						// Hidden from screen readers here because in 'title'
+						// mode the whole image link is; the label is read
+						// from the body below instead, in both modes.
+						?>
+						<span class="product-card__reward" title="<?php echo esc_attr( $dt_reward ); ?>" aria-hidden="true">
+							<?php echo dorotape_icon( 'hand-coins', 'product-card__reward-icon', '2' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG. ?>
+						</span>
+					<?php endif; ?>
+
 					<?php if ( '' !== $dt_hover_label ) : ?>
 						<span class="product-card__cta" aria-hidden="true"><?php echo esc_html( $dt_hover_label ); ?></span>
 					<?php endif; ?>
@@ -343,6 +360,10 @@ function dorotape_product_card( WC_Product $product, array $args = array() ): vo
 
 					<?php if ( '' !== $dt_price ) : ?>
 						<p class="product-card__price"><?php echo wp_kses_post( $dt_price ); ?></p>
+					<?php endif; ?>
+
+					<?php if ( '' !== $dt_reward ) : ?>
+						<span class="screen-reader-text"><?php echo esc_html( $dt_reward ); ?></span>
 					<?php endif; ?>
 
 					<?php if ( $dt_add_to_cart ) : ?>
