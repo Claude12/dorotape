@@ -810,70 +810,365 @@ function dorotape_rewards_handle_refund( $order_id ): void {
  */
 add_action( 'woocommerce_order_status_refunded', 'dorotape_rewards_handle_refund', 5 );
 
-/**
- * Note on the order what a partial refund took back.
+/*
+ * ─── Partial refunds ─────────────────────────────────────────────────────────
  *
- * RewardsWP takes the points back itself on woocommerce_order_refunded
- * (priority 10) but leaves the order silent, while a full refund gets a note
- * from dorotape_rewards_deduct_for_refund(). This runs after it and reads the
- * deduction rows it made for this refund, so the note never claims more than
- * was actually taken (QA, 12 Nov 2026).
+ * RewardsWP (1.8.0) takes back a share of the order's points for each partial
+ * refund: what was refunded over what the points were earned on. It counts
+ * every refunded line, though the points were earned only on the reward
+ * products and at double on the products with a multiplier. Tested on 1 Dec
+ * 2026: refunding only goods that earn nothing took back all of an order's
+ * points, and refunding half a double-points line took back two points of the
+ * three it had earned.
+ *
+ * So partial refunds are handled here instead, by working out again what the
+ * order earns from what is left of it, in the same way as the basket line:
+ * each reward line less what has been refunded of it, times its multiplier,
+ * one point per full step. What the customer still holds for the order above
+ * that comes back off. Points still pending are set to the new figure, and
+ * confirmed at it on Completed.
+ */
+
+/**
+ * What an order earns once its refunds are taken off.
+ *
+ * @param WC_Order $order Order.
+ * @return int|null Points, or null when the points programme is off.
+ */
+function dorotape_rewards_points_after_refunds( WC_Order $order ): ?int {
+	if ( ! function_exists( 'Awesomemotive\Rewardswp\Helpers\get_option_value' )
+		|| ! function_exists( 'Awesomemotive\Rewardswp\Helpers\calculate_purchase_points' ) ) {
+		return null;
+	}
+
+	$earn     = Awesomemotive\Rewardswp\Helpers\get_option_value( Awesomemotive\Rewardswp\Settings\Options\Points\EarnActionsOption::class );
+	$purchase = is_array( $earn ) ? ( $earn['purchase'] ?? array() ) : array();
+	$rate     = (float) ( $purchase['points_per_dollar'] ?? 0 );
+	$base     = (float) ( $purchase['base_amount'] ?? 1 );
+
+	if ( empty( $purchase['enabled'] ) || $rate <= 0 || $base <= 0 ) {
+		return null;
+	}
+
+	$kept = 0.0;
+
+	foreach ( $order->get_items() as $item_id => $item ) {
+		$product = $item->get_product();
+
+		if ( ! dorotape_product_earns_points( $product ) ) {
+			continue;
+		}
+
+		$left  = (float) $item->get_total() - (float) $order->get_total_refunded_for_item( $item_id );
+		$kept += max( 0.0, $left ) * dorotape_reward_multiplier( $product );
+	}
+
+	return Awesomemotive\Rewardswp\Helpers\calculate_purchase_points( $kept, $base, $rate );
+}
+
+/**
+ * The plugin's service for points entries.
+ *
+ * @return object|null Awesomemotive\Rewardswp\Services\PointsService.
+ */
+function dorotape_rewards_points_service() {
+	try {
+		return am_rewardswp()->get_container()->get( Awesomemotive\Rewardswp\Services\PointsService::class );
+	} catch ( Throwable $e ) {
+		return null;
+	}
+}
+
+/**
+ * Bring a pending entry down to what the order now earns.
+ *
+ * None at all, and the entry goes and the order is marked as earning nothing,
+ * which is the plugin's own mark, so it does not make a new one on Completed.
+ *
+ * @param WC_Order $order  Order.
+ * @param object   $point  The pending entry.
+ * @param int      $points What the order now earns.
+ */
+function dorotape_rewards_set_pending( WC_Order $order, $point, int $points ): void {
+	if ( $points >= (int) $point->points ) {
+		return;
+	}
+
+	if ( $points < 1 ) {
+		$point->delete();
+		$order->update_meta_data( '_rewardswp_purchase_points_skipped', 1 );
+		$order->save_meta_data();
+		return;
+	}
+
+	$service = dorotape_rewards_points_service();
+	if ( $service ) {
+		$service->update_points_entry(
+			array(
+				'member_id'   => (int) $point->member_id,
+				'source_type' => 'purchase',
+				'source_id'   => $order->get_id(),
+				'points'      => $points,
+			),
+			false,
+			false
+		);
+	}
+}
+
+/**
+ * The points side of a partial refund, in place of the plugin's.
  *
  * @param int $order_id  Order that was partly refunded.
- * @param int $refund_id The refund just created.
+ * @param int $refund_id The refund just made.
  */
-function dorotape_rewards_note_partial_refund( $order_id, $refund_id ): void {
+function dorotape_rewards_handle_partial_refund( $order_id, $refund_id ): void {
 	if ( ! function_exists( 'Awesomemotive\Rewardswp\Helpers\get_points_entries' ) ) {
 		return;
 	}
 
-	$order = wc_get_order( $order_id );
+	$order  = wc_get_order( (int) $order_id );
+	$refund = wc_get_order( (int) $refund_id );
 
-	if ( ! $order || 'refunded' === $order->get_status() ) {
-		return; // full refunds are noted by dorotape_rewards_deduct_for_refund()
+	// A full refund is dorotape_rewards_handle_refund()'s.
+	if ( ! $order instanceof WC_Order || ! $refund || 'refunded' === $order->get_status() ) {
+		return;
 	}
 
-	$entries = Awesomemotive\Rewardswp\Helpers\get_points_entries(
-		array(
-			'source_type' => 'partial_refund',
-			'source_id'   => (int) $order_id,
-			'type'        => 'spent',
-			'status'      => 'approved',
-			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one order's rows, on a refund only.
-			'meta_query'  => array(
-				array(
-					'key'   => 'refund_id',
-					'value' => (int) $refund_id,
-				),
+	if ( $refund->get_meta( '_rewardswp_partial_refund_processed' ) ) {
+		return;
+	}
+
+	$should = dorotape_rewards_points_after_refunds( $order );
+
+	if ( null !== $should ) {
+		$entries = Awesomemotive\Rewardswp\Helpers\get_points_entries(
+			array(
+				'source_id'   => $order->get_id(),
+				'source_type' => 'purchase',
+				'type'        => 'earned',
 			),
+			99,
+			1
+		);
+
+		foreach ( $entries as $point ) {
+			if ( 'pending' === $point->status ) {
+				dorotape_rewards_set_pending( $order, $point, $should );
+			}
+		}
+
+		dorotape_rewards_take_back_to( $order, $should, (int) $refund_id );
+	}
+
+	// The plugin's own mark, so nothing of its handles this refund again.
+	$refund->update_meta_data( '_rewardswp_partial_refund_processed', true );
+	$refund->save();
+}
+add_action( 'woocommerce_order_refunded', 'dorotape_rewards_handle_partial_refund', 10, 2 );
+
+/**
+ * Take confirmed points back until the order holds no more than it earns.
+ *
+ * What the order holds is its confirmed earnings less what refunds have
+ * already taken. Nothing is taken beyond the customer's balance, as with a
+ * full refund; a shortfall is noted on the order. Each deduction names the
+ * entry it comes off, which is what a full refund later counts.
+ *
+ * @param WC_Order $order     Order.
+ * @param int      $should    What the order now earns.
+ * @param int      $refund_id The refund behind it.
+ */
+function dorotape_rewards_take_back_to( WC_Order $order, int $should, int $refund_id ): void {
+	$order_id = $order->get_id();
+	$earned   = Awesomemotive\Rewardswp\Helpers\get_points_entries(
+		array(
+			'source_id'   => $order_id,
+			'source_type' => 'purchase',
+			'type'        => 'earned',
+			'status'      => 'approved',
 		),
 		99,
 		1
 	);
 
-	$off = 0;
-	$member_id = 0;
-	foreach ( (array) $entries as $entry ) {
-		$off      += (int) $entry->points;
-		$member_id = (int) $entry->member_id;
-	}
-
-	if ( $off < 1 ) {
+	if ( empty( $earned ) ) {
 		return;
 	}
 
-	$member = Awesomemotive\Rewardswp\Helpers\get_member( $member_id );
+	$spent = Awesomemotive\Rewardswp\Helpers\get_points_entries(
+		array(
+			'source_id' => $order_id,
+			'type'      => 'spent',
+			'status'    => 'approved',
+		),
+		9999,
+		1
+	);
 
-	$order->add_order_note(
-		sprintf(
-			/* translators: 1: number of points taken back, 2: the customer's balance afterwards */
-			__( '%1$d reward point(s) taken back for the partial refund. Balance now %2$d.', 'dorotape' ),
-			$off,
-			$member ? (int) $member->points_balance : 0
+	$taken = array();
+	foreach ( $spent as $entry ) {
+		if ( in_array( $entry->source_type, array( 'refund', 'partial_refund' ), true ) ) {
+			$against           = (int) $entry->get_meta( 'refunded_point_id' );
+			$taken[ $against ] = ( $taken[ $against ] ?? 0 ) + (int) $entry->points;
+		}
+	}
+
+	$held = 0;
+	foreach ( $earned as $point ) {
+		$held += (int) $point->points - ( $taken[ (int) $point->id ] ?? 0 );
+	}
+	// Deductions that name no entry still came off this order.
+	$held -= $taken[0] ?? 0;
+
+	$due = $held - $should;
+	if ( $due < 1 ) {
+		return;
+	}
+
+	$member = Awesomemotive\Rewardswp\Helpers\get_member( (int) $earned[0]->member_id );
+	if ( ! $member ) {
+		return;
+	}
+
+	$balance = (int) $member->points_balance;
+
+	foreach ( $earned as $point ) {
+		$left = min( $due, (int) $point->points - ( $taken[ (int) $point->id ] ?? 0 ) );
+		$off  = max( 0, min( $left, $balance ) );
+
+		if ( $off > 0 ) {
+			$deduction = Awesomemotive\Rewardswp\Helpers\create_point_entry(
+				array(
+					'member_id'   => (int) $point->member_id,
+					'points'      => $off,
+					'type'        => 'spent',
+					'source_type' => 'partial_refund',
+					'source_id'   => $order_id,
+					'status'      => 'approved',
+					'note_public' => sprintf(
+						/* translators: %d: order number */
+						__( 'Points deducted due to partial refund of order #%d', 'dorotape' ),
+						$order_id
+					),
+				),
+				false,
+				false
+			);
+
+			if ( is_object( $deduction ) && ! is_wp_error( $deduction ) ) {
+				$deduction->update_meta( 'integration', 'woocommerce' );
+				$deduction->update_meta( 'refunded_point_id', (int) $point->id );
+				$deduction->update_meta( 'refund_id', $refund_id );
+				$point->update_meta( 'refunded_points', ( $taken[ (int) $point->id ] ?? 0 ) + $off );
+				$member->deduct_points_balance( $off, true, false );
+				$balance -= $off;
+
+				$order->add_order_note(
+					sprintf(
+						/* translators: 1: number of points taken back, 2: the customer's balance afterwards */
+						__( '%1$d reward point(s) taken back for the partial refund. Balance now %2$d.', 'dorotape' ),
+						$off,
+						$balance
+					)
+				);
+			} else {
+				$off = 0;
+			}
+		}
+
+		if ( $left > $off ) {
+			$order->add_order_note(
+				sprintf(
+					/* translators: %d: number of points */
+					__( '%d reward point(s) could not be taken back: the customer had already spent them.', 'dorotape' ),
+					$left - $off
+				)
+			);
+		}
+
+		$due -= $left;
+		if ( $due < 1 ) {
+			break;
+		}
+	}
+}
+
+/**
+ * Confirm a partly refunded order's points at what it now earns.
+ *
+ * On Completed the plugin works its own refund share out again, wrongly, so
+ * a pending entry on an order with refunds is confirmed here first, just
+ * before it (priority 10). It then finds nothing pending and an entry already
+ * there, and leaves it.
+ *
+ * @param int $order_id Order.
+ */
+function dorotape_rewards_confirm_after_refunds( $order_id ): void {
+	if ( ! function_exists( 'Awesomemotive\Rewardswp\Helpers\get_points_entries' ) ) {
+		return;
+	}
+
+	$order = wc_get_order( (int) $order_id );
+	if ( ! $order instanceof WC_Order || ! $order->get_refunds() ) {
+		return;
+	}
+
+	$pending = Awesomemotive\Rewardswp\Helpers\get_points_entries(
+		array(
+			'source_id'   => $order->get_id(),
+			'source_type' => 'purchase',
+			'type'        => 'earned',
+			'status'      => 'pending',
+		),
+		1,
+		1
+	);
+	$should  = dorotape_rewards_points_after_refunds( $order );
+	$service = dorotape_rewards_points_service();
+
+	if ( empty( $pending ) || null === $should || ! $service ) {
+		return;
+	}
+
+	$point = $pending[0];
+
+	if ( $should < 1 ) {
+		dorotape_rewards_set_pending( $order, $point, 0 );
+		return;
+	}
+
+	$service->update_points_entry(
+		array(
+			'member_id'   => (int) $point->member_id,
+			'source_type' => 'purchase',
+			'source_id'   => $order->get_id(),
+			'points'      => $should,
+			'status'      => 'approved',
+			'note_public' => sprintf(
+				/* translators: %d: order ID */
+				__( 'Points earned for order #%d', 'dorotape' ),
+				$order->get_id()
+			),
 		)
 	);
 }
-add_action( 'woocommerce_order_refunded', 'dorotape_rewards_note_partial_refund', 20, 2 );
+add_action( 'woocommerce_order_status_completed', 'dorotape_rewards_confirm_after_refunds', 9 );
+
+/*
+ * Take the plugin's partial refund handler off, after it has hooked in.
+ */
+add_action( 'wp_loaded', function (): void {
+	foreach ( $GLOBALS['wp_filter']['woocommerce_order_refunded']->callbacks ?? array() as $priority => $callbacks ) {
+		foreach ( $callbacks as $registered ) {
+			$callback = $registered['function'];
+
+			if ( is_array( $callback ) && is_object( $callback[0] ) && 'action_handle_partial_refund' === $callback[1] ) {
+				remove_action( 'woocommerce_order_refunded', $callback, $priority );
+			}
+		}
+	}
+} );
 
 /*
  * ---------------------------------------------------------------------------
@@ -1219,6 +1514,94 @@ add_action( 'wp_loaded', function (): void {
 		}
 	}
 } );
+
+/**
+ * A first order waits for dispatch too.
+ *
+ * Someone who is not a member yet gets no pending entry when they order. The
+ * plugin makes them a member when the order is paid (Processing), and in the
+ * same step gives them the order's points, approved there and then, with the
+ * "you earned points" email. That went round the rule above for every new
+ * customer and every first-time guest.
+ *
+ * So, just before the plugin does it, this makes them a member the way the
+ * plugin would and has the plugin log the order's points as pending, as it
+ * does for an existing member. The plugin then finds a member already there
+ * and awards nothing, and the points are approved on Completed like any other
+ * order's.
+ *
+ * Cash on delivery is left alone: the plugin already waits on those.
+ *
+ * @param int $order_id Order ID.
+ */
+function dorotape_rewards_enrol_first_order_pending( $order_id ): void {
+	if ( ! function_exists( 'Awesomemotive\Rewardswp\Helpers\get_member_by' )
+		|| ! function_exists( 'Awesomemotive\Rewardswp\Helpers\create_member' )
+		|| ! function_exists( 'am_rewardswp' ) ) {
+		return;
+	}
+
+	$order = wc_get_order( $order_id );
+	if ( ! $order instanceof WC_Order || 'cod' === strtolower( (string) $order->get_payment_method() ) ) {
+		return;
+	}
+
+	$email = (string) $order->get_billing_email();
+	if ( '' === $email || Awesomemotive\Rewardswp\Helpers\get_member_by( 'email', $email ) ) {
+		return; // Already a member: their pending entry was made when they ordered.
+	}
+
+	// The plugin's own switch for making buyers members.
+	if ( ! apply_filters( 'rewardswp_auto_convert_to_member_on_purchase', true, $order_id ) ) {
+		return;
+	}
+
+	$user_id = (int) $order->get_user_id();
+	if ( ! $user_id && ! Awesomemotive\Rewardswp\Helpers\is_guest_participation_enabled() ) {
+		return;
+	}
+
+	// The plugin's object that logs an order's pending points.
+	$integration = null;
+	foreach ( $GLOBALS['wp_filter']['woocommerce_new_order']->callbacks ?? array() as $callbacks ) {
+		foreach ( $callbacks as $registered ) {
+			$callback = $registered['function'];
+			if ( is_array( $callback ) && is_object( $callback[0] ) && 'action_create_pending_purchase_points' === $callback[1] ) {
+				$integration = $callback[0];
+				break 2;
+			}
+		}
+	}
+	if ( ! $integration ) {
+		return; // Unknown plugin version: leave it to the plugin.
+	}
+
+	$member = Awesomemotive\Rewardswp\Helpers\create_member(
+		array(
+			'email'      => $email,
+			'first_name' => (string) $order->get_billing_first_name(),
+			'last_name'  => (string) $order->get_billing_last_name(),
+			'user_id'    => $user_id,
+		)
+	);
+	if ( ! $member instanceof Awesomemotive\Rewardswp\Models\Member ) {
+		return;
+	}
+
+	// As the plugin does for a new member: its welcome on first panel load,
+	// and a guest's token so the panel knows them on this browser.
+	$member->update_meta( 'show_welcome_flow', '1' );
+	if ( ! empty( $member->token ) ) {
+		try {
+			am_rewardswp()->get_container()->get( Awesomemotive\Rewardswp\Services\GuestMemberService::class )->set_cookie( (string) $member->token );
+		} catch ( Throwable $e ) {
+			// No cookie: they can still find their points by signing in.
+		}
+	}
+
+	$integration->action_create_pending_purchase_points( $order );
+}
+add_action( 'woocommerce_order_status_processing', 'dorotape_rewards_enrol_first_order_pending', 11 );
 
 /**
  * The Rewards tab's "Make a purchase" line.

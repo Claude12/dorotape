@@ -287,6 +287,7 @@ require get_template_directory() . '/inc/header-menu.php';
 require get_template_directory() . '/inc/toast.php';
 require get_template_directory() . '/inc/footer.php';
 require get_template_directory() . '/inc/newsletter-assets.php';
+require get_template_directory() . '/inc/form-emails.php';
 require get_template_directory() . '/inc/non-blocking-styles.php';
 require get_template_directory() . '/inc/script-placement.php';
 require get_template_directory() . '/inc/background-shape.php';

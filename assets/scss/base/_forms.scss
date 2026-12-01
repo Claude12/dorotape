@@ -58,6 +58,39 @@ select:-webkit-autofill {
   box-shadow: inset 0 0 0 100px var(--color-background);
   -webkit-text-fill-color: var(--color-foreground);
   caret-color: var(--color-foreground);
+  // Any focus style that sets its own box-shadow replaces the cover above,
+  // and Chrome's pale fill showed under the white text: the newsletter field
+  // went white on white while a saved address was picked on a PC (meeting,
+  // 1 Dec 2026). Chrome paints its fill as a background colour, so holding
+  // that colour on a transition that never finishes keeps the field's own.
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s;
+}
+
+// WPForms clears box-shadow and sets its own transition on every field, and
+// draws its focus ring as a box-shadow, both from rules more specific than
+// the one above. So on a WPForms form (the newsletter, contact, bespoke and
+// POA forms) the cover never applied, and Chrome's pale fill showed under
+// white text. Repeated here at a specificity that wins, with the cover under
+// the plugin's ring when the field has focus.
+div.wpforms-container-full .wpforms-form {
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    box-shadow: inset 0 0 0 100px var(--color-background);
+    transition:
+      background-color 600000s 0s,
+      color 600000s 0s;
+  }
+
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill:focus {
+    box-shadow:
+      0 0 0 1px var(--wpforms-button-background-color),
+      inset 0 0 0 100px var(--color-background);
+  }
 }
 
 // The native arrow is drawn by the OS in its own colours, and on some
