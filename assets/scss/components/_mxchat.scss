@@ -53,6 +53,94 @@ body .floating-chatbot {
   box-shadow: 0 24px 60px -16px rgb(0 0 0 / 70%);
 }
 
+// ── Colours ─────────────────────────────────────────────────────────────
+//
+// The plugin writes every colour as an inline style from its settings, but
+// the free version has no colour fields in its admin, and saving its
+// settings page drops any colour keys set another way (it did on dev, 2 Dec:
+// the panel went white, the quick questions and the typed text vanished
+// into it). So the colours live here, over the inline styles, and hold
+// whatever the plugin's settings say.
+body .floating-chatbot-button {
+  background: var(--color-primary) !important;
+  color: var(--color-primary-foreground) !important;
+
+  > svg {
+    fill: var(--color-primary-foreground) !important;
+  }
+}
+
+.mxchat-chatbot-wrapper {
+  .mxchat-chatbot {
+    background-color: var(--color-background) !important;
+    color: var(--color-foreground);
+  }
+
+  .chatbot-top-bar {
+    background: var(--color-surface) !important;
+  }
+
+  .chatbot-title,
+  .mxchat-menu-trigger,
+  .exit-chat {
+    color: var(--color-foreground) !important;
+  }
+
+  .chat-mode-indicator {
+    background-color: var(--color-accent) !important;
+    color: var(--color-accent-foreground) !important;
+  }
+
+  .mxchat-header-menu-wrap {
+    --mxchat-menu-bg: var(--color-surface) !important;
+    --mxchat-menu-fg: var(--color-foreground) !important;
+  }
+
+  .bot-message,
+  .bot-message > [dir] {
+    background-color: var(--color-surface) !important;
+    color: var(--color-foreground) !important;
+  }
+
+  .bot-message > [dir] {
+    background: transparent !important;
+  }
+
+  .user-message {
+    background: var(--color-primary) !important;
+    color: var(--color-primary-foreground) !important;
+  }
+
+  .agent-message {
+    background: var(--color-surface-2) !important;
+    color: var(--color-foreground) !important;
+  }
+
+  .chat-input {
+    color: var(--color-foreground) !important;
+    caret-color: var(--color-primary);
+  }
+
+  .send-button svg {
+    fill: var(--color-primary) !important;
+  }
+
+  .questions-collapse-btn svg,
+  .questions-toggle-btn svg {
+    stroke: var(--color-muted-foreground) !important;
+  }
+
+  .toolbar-btn svg,
+  .remove-pdf-btn svg,
+  .remove-word-btn svg,
+  .active-pdf-name,
+  .active-word-name {
+    fill: var(--color-muted-foreground) !important;
+    stroke: var(--color-muted-foreground) !important;
+    color: var(--color-muted-foreground) !important;
+  }
+}
+
 // The plugin sets its title in Plus Jakarta Sans, which the site does not
 // load, so it fell back to a system face beside Nunito everywhere else.
 body .mxchat-chatbot-wrapper .chatbot-top-bar .chatbot-title {
@@ -311,6 +399,28 @@ body:has(.pswp.pswp--open) .floating-chatbot {
 @media (max-width: 550px) {
   body:has(.floating-chatbot.visible) .cky-btn-revisit-wrapper {
     display: none;
+  }
+
+  // The plugin draws the open chat as a card 8px in from every edge, and the
+  // page showed through the gaps (a line of heading under the message field
+  // on the homepage). Edge to edge instead, clear of the notch and the home
+  // bar.
+  body .floating-chatbot {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0;
+    border-radius: 0;
+    background-color: var(--color-background);
+  }
+
+  body .floating-chatbot .mxchat-chatbot-wrapper,
+  body .floating-chatbot .chatbot-top-bar {
+    border-radius: 0;
   }
 }
 
