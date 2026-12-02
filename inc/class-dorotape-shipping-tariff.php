@@ -23,7 +23,7 @@ class Dorotape_Shipping_Tariff extends WC_Shipping_Method {
 		$this->id                 = DOROTAPE_TARIFF_METHOD;
 		$this->instance_id        = absint( $instance_id );
 		$this->method_title       = __( 'Doro Tape tariff', 'dorotape' );
-		$this->method_description = __( 'The published delivery tariff. Rates and thresholds are in the theme so a deploy carries them; choose below which part of the tariff this zone charges.', 'dorotape' );
+		$this->method_description = __( 'The Doro Tape delivery options. Prices, names and free delivery amounts are edited in Theme Settings > Delivery; choose below which delivery area this zone charges.', 'dorotape' );
 		$this->supports           = array(
 			'shipping-zones',
 			'instance-settings',

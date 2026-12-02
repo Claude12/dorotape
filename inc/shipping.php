@@ -19,11 +19,13 @@
  *     minimum per instance and cannot vary it by shipping class.
  *  3. Under 1.00 the main tariff ships free as a sample.
  *
- * Keeping the numbers here also means a deploy carries them. WooCommerce settings
- * live in the options table, which git does not move, and this is the delivery
- * pricing: it should not exist only in a database somebody has to remember to
- * copy. What stays in WooCommerce is the geography, because postcodes need
- * editing by people who do not deploy.
+ * So the rules (bands, two tariffs, samples, quotes) stay in code, and the
+ * figures and wording are edited in Theme Settings > Delivery
+ * (inc/delivery-settings.php), because prices and options change more often
+ * than anyone deploys. The figures below are the defaults that page starts
+ * from, and what checkout falls back to on an install where nobody has saved
+ * it yet, so delivery never vanishes because a database was not copied. What
+ * stays in WooCommerce is the geography: which postcodes are in which zone.
  *
  * Collection is deliberately NOT a rate here. It stays WooCommerce's own
  * Local Pickup method, because `inc/collection.php` and the whole DR-11
@@ -43,7 +45,10 @@ define( 'DOROTAPE_TARIFF_METHOD', 'dorotape_tariff' );
 // ─── The tariff ───────────────────────────────────────────────────────────────
 
 /**
- * Every rate the site offers, by tariff, by zone, by subtotal band.
+ * The default rates, by tariff, by zone, by subtotal band.
+ *
+ * Checkout reads dorotape_shipping_tariff() (inc/delivery-settings.php), which
+ * starts from these and replaces each zone with what was saved in the CMS.
  *
  * Bands are read in order and the first whose `max` the subtotal falls under
  * wins, so they must stay ascending. `max` is exclusive and null means no upper
@@ -56,13 +61,7 @@ define( 'DOROTAPE_TARIFF_METHOD', 'dorotape_tariff' );
  *
  * @return array<string, array<string, array<int, array{max: float|null, rates: array<string, array{label: string, cost: float}>}>>>
  */
-function dorotape_shipping_tariff(): array {
-	static $tariff = null;
-
-	if ( null !== $tariff ) {
-		return $tariff;
-	}
-
+function dorotape_shipping_tariff_defaults(): array {
 	$quote_eu = array(
 		'quote' => array(
 			'label' => __( 'European delivery - we will contact you to arrange payment. You are responsible for any import duties, local taxes and customs fees at the destination.', 'dorotape' ),
@@ -84,7 +83,7 @@ function dorotape_shipping_tariff(): array {
 		),
 	);
 
-	$tariff = array(
+	return array(
 
 		/* ---------- main tariff: 1,196 items ---------- */
 		'main' => array(
@@ -210,8 +209,6 @@ function dorotape_shipping_tariff(): array {
 			'world'     => array( array( 'max' => null, 'rates' => $quote_world ) ),
 		),
 	);
-
-	return $tariff;
 }
 
 /**

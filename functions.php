@@ -335,6 +335,7 @@ require get_template_directory() . '/inc/opayo-return.php';
 require get_template_directory() . '/inc/credit-limit.php';
 require get_template_directory() . '/inc/account-pending.php';
 require get_template_directory() . '/inc/shipping.php';
+require get_template_directory() . '/inc/delivery-settings.php';
 require get_template_directory() . '/inc/free-delivery.php';
 require get_template_directory() . '/inc/share-basket.php';
 require get_template_directory() . '/inc/checkout-wording.php';
