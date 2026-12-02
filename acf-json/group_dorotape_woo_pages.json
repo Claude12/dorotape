@@ -223,7 +223,7 @@
             "name": "woo_reward_points_pending",
             "aria-label": "",
             "type": "text",
-            "instructions": "Shown in brackets beside an order on My Account > Reward points while its points do not count yet. Points count once the order has been dispatched.",
+            "instructions": "Shown in brackets beside an order on My Account > Reward points while its points do not count yet. Points count once we receive payment (for credit account orders, once the order is moved on from On hold).",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -231,7 +231,7 @@
                 "class": "",
                 "id": ""
             },
-            "default_value": "pending until the order is dispatched",
+            "default_value": "pending until we receive payment",
             "maxlength": "",
             "allow_in_bindings": 0,
             "placeholder": "",
@@ -252,7 +252,7 @@
                 "class": "",
                 "id": ""
             },
-            "default_value": "No points yet. They appear here once an order has been dispatched.",
+            "default_value": "No points yet. They appear here when you order reward products.",
             "maxlength": "",
             "allow_in_bindings": 0,
             "placeholder": "",
@@ -743,5 +743,5 @@
     "active": true,
     "description": "The wording and background shapes on the basket, checkout, order received and wishlist pages. What is inside those pages is WooCommerce's and YITH's own markup, so only the chrome around it is editable here.",
     "show_in_rest": 0,
-    "modified": 1795795530
+    "modified": 1796140000
 }
