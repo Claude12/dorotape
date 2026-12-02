@@ -1,0 +1,324 @@
+// MxChat, the AI chat widget (plugin mxchat-basic).
+//
+// The colours are the plugin's own settings, set to the site palette by
+// dorotape-migration/mxchat_style.php, so the plugin's admin can still change
+// them. Its Chat Themes add-on (the styling extension) is a paid Pro licence,
+// so what neither the free settings nor a licence covers lives here: the
+// font, the edge that lifts the panel off a navy page, the input field, the
+// quick question chips, and where the launcher sits.
+//
+// Everything is scoped to the plugin's own class names, so with the plugin
+// switched off none of it matches anything.
+
+// The plugin's stylesheet loads without blocking the first paint
+// (inc/non-blocking-styles.php), so what is on screen before it arrives has
+// its rules here too, matching the plugin's: the launcher, and the closed
+// panel kept out of sight. Same values as the plugin, so nothing moves when
+// its sheet lands.
+body .floating-chatbot-button {
+  position: fixed;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &.hidden {
+    display: none;
+  }
+}
+
+.floating-chatbot {
+  position: fixed;
+  z-index: 100000;
+  opacity: 0;
+  pointer-events: none;
+
+  &.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.pre-chat-message {
+  position: fixed;
+  z-index: 1000;
+}
+
+// The panel. Navy on a navy page needs an edge and a deeper shadow or it
+// reads as a hole in the page rather than something laid over it.
+body .floating-chatbot {
+  border: 1px solid var(--color-border);
+  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 70%);
+}
+
+// The plugin sets its title in Plus Jakarta Sans, which the site does not
+// load, so it fell back to a system face beside Nunito everywhere else.
+body .mxchat-chatbot-wrapper .chatbot-top-bar .chatbot-title {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+// The brand rule (magenta to cyan) under the top bar, as under the hero.
+.mxchat-chatbot-wrapper .chatbot-top-bar {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--gradient-line);
+    pointer-events: none;
+  }
+}
+
+.mxchat-chatbot-wrapper .chat-mode-indicator {
+  font-weight: 700;
+}
+
+// The input. The plugin draws a light grey #ccc box, and the site's own
+// focus ring then drew a second box inside it on the textarea. One field,
+// in the site's input colours, with the focus shown on the outer box.
+.mxchat-chatbot .chat-container .input-container {
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 25%, transparent);
+  }
+
+  .chat-input,
+  .chat-input:focus,
+  .chat-input:focus-visible {
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .chat-input::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
+  }
+}
+
+.mxchat-chatbot-wrapper .send-button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+// Quick questions, if any are set in the plugin: outline chips like the
+// site's tag pills, rather than the plugin's grey on white.
+.mxchat-chatbot-wrapper .mxchat-popular-question {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-foreground);
+  font-family: inherit;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  }
+}
+
+// Links the bot writes into an answer, in the accent colour so they read as
+// links on both bubble colours.
+.mxchat-chatbot-wrapper .bot-message a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+// The launcher. The Rewards launcher is fixed 24px off the bottom right
+// corner at every width, 48px tall (inc/rewards.php), which is where the
+// plugin puts this one too, so they sat on top of each other. This one
+// stands above it instead, on the same right edge, and at the same 48px
+// (the plugin's is 60px), so the two read as a pair.
+body .floating-chatbot-button {
+  right: 24px;
+  bottom: 96px;
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 10px 28px -8px color-mix(in oklab, var(--color-primary) 70%, transparent) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  // The plugin writes 48px onto the icon itself, sized for its 60px
+  // button. Its artwork has a wide margin, so it is drawn larger than the
+  // button and still sits inside it.
+  > svg,
+  > img {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  // The pulse: two rings that grow out of the button one after the other and
+  // fade, while the button itself swells a little, then a short rest. Only
+  // transform and opacity move, which the browser does off the main thread.
+  animation: mxchat-beat 2.4s ease-in-out 1.2s infinite;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    pointer-events: none;
+    z-index: -1;
+    animation: mxchat-pulse 2.4s ease-out 1.2s infinite;
+  }
+
+  &::after {
+    animation-delay: 1.6s;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:hover,
+  &:focus-visible {
+    animation: none;
+  }
+
+  &:hover::before,
+  &:hover::after,
+  &:focus-visible::before,
+  &:focus-visible::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes mxchat-pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.3);
+  }
+}
+
+@keyframes mxchat-beat {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+  }
+
+  12% {
+    transform: scale(1.12);
+  }
+}
+
+// The greeting bubble beside the launcher, in the panel's colours.
+body .pre-chat-message {
+  right: 84px;
+  bottom: 100px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-2);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 60%);
+  color: var(--color-foreground);
+  font-family: inherit;
+  max-width: min(325px, calc(100vw - 84px - 16px));
+
+  .close-pre-chat-message {
+    background-color: var(--color-surface);
+    color: var(--color-foreground);
+    border: 1px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .floating-chatbot-button:hover {
+    transform: none;
+  }
+
+  body .floating-chatbot-button {
+    animation: none;
+  }
+
+  body .floating-chatbot-button::before,
+  body .floating-chatbot-button::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+// The basket toast stands above the Rewards launcher; with the chat
+// launcher above that, it moves up one more step.
+body:has(.floating-chatbot-button) .toast-host {
+  bottom: 172px;
+}
+
+// ── Layering with the other corner widgets ──────────────────────────────
+//
+// Two launchers share the bottom right corner: Rewards (RewardsWP, z 9999,
+// inside its own shadow root) and this one (z 100000). Only one of their
+// panels should ever be on screen, with nothing from the other on top.
+
+// The chat is open: the Rewards launcher steps aside. On a desktop it
+// otherwise showed under the panel's bottom edge; on a phone it is under the
+// full-screen chat anyway, and could be tapped through the gap at the edge.
+body:has(.floating-chatbot.visible) rewards-panel {
+  display: none;
+}
+
+// The Rewards panel is open (the plugin marks the body rwp-panel-open): the
+// chat launcher and its greeting were drawn over the panel, because the
+// launcher's z-index is ten times the panel's. They step aside instead.
+//
+// The same for the overlays Rewards already steps aside for
+// (woo/_reward-points.scss): the mobile menu drawer, whose Basket link is in
+// this corner, and the product gallery's full-screen lightbox.
+body.rwp-panel-open,
+body:has(.site-header.is-drawer-open),
+body:has(.pswp.pswp--open) {
+  .floating-chatbot-button,
+  .pre-chat-message {
+    display: none !important;
+  }
+}
+
+// The lightbox is full-screen and an open chat panel sat over it as well.
+body:has(.pswp.pswp--open) .floating-chatbot {
+  display: none;
+}
+
+// On a phone the open chat fills the screen (plugin, under 550px), and the
+// cookie settings button, fixed bottom left above everything, sat on the
+// message field. It comes back when the chat closes.
+@media (max-width: 550px) {
+  body:has(.floating-chatbot.visible) .cky-btn-revisit-wrapper {
+    display: none;
+  }
+}
+
+// The greeting bubble on a phone: 200px of bubble across a 390px screen sat
+// over whatever the page had at the bottom (the hero's slide controls on the
+// homepage), on every page. The launcher on its own says enough there.
+@media (max-width: 575px) {
+  body .pre-chat-message {
+    display: none !important;
+  }
+}

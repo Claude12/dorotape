@@ -81,3 +81,4 @@ function dorotape_print_jquery_first(): void {
 	}
 }
 add_action( 'wp_footer', 'dorotape_print_jquery_first', 1 );
+
