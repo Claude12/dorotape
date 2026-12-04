@@ -745,6 +745,142 @@
                     "parent_repeater": "field_dorotape_brands"
                 }
             ]
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tab_tracking",
+            "label": "Tracking",
+            "name": "",
+            "type": "tab",
+            "instructions": "",
+            "placement": "top",
+            "endpoint": 0,
+            "selected": 0
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_status",
+            "label": "Status",
+            "name": "",
+            "type": "message",
+            "instructions": "",
+            "message": "",
+            "new_lines": "wpautop",
+            "esc_html": 0
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_enabled",
+            "label": "Turn tracking on",
+            "name": "tracking_enabled",
+            "type": "true_false",
+            "instructions": "Loads the codes below for visitors who accept cookies on the cookie banner. Nothing loads for anyone who declines or has not chosen yet, or for logged-in staff.",
+            "message": "",
+            "default_value": 0,
+            "ui": 1,
+            "ui_on_text": "On",
+            "ui_off_text": "Off"
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_host",
+            "label": "Live site address",
+            "name": "tracking_host",
+            "type": "text",
+            "instructions": "Tracking only runs when the site is opened at this address, for example www.dorotape.co.uk, so test and development copies never send visits into the real reports.",
+            "default_value": "www.dorotape.co.uk",
+            "maxlength": "",
+            "placeholder": "www.dorotape.co.uk",
+            "prepend": "",
+            "append": ""
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_gtm",
+            "label": "Google Tag Manager ID",
+            "name": "tracking_gtm_id",
+            "type": "text",
+            "instructions": "Starts with GTM-. Leave empty to turn it off. Counted as Analytics on the cookie banner. New tags (for example Google Ads) are best added inside Tag Manager rather than here.",
+            "default_value": "",
+            "maxlength": "",
+            "placeholder": "GTM-XXXXXXX",
+            "prepend": "",
+            "append": ""
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_ga4",
+            "label": "Google Analytics 4 ID",
+            "name": "tracking_ga4_id",
+            "type": "text",
+            "instructions": "Starts with G-. Leave empty to turn it off, or if GA4 is set up inside Tag Manager instead (otherwise visits are counted twice). Counted as Analytics on the cookie banner.",
+            "default_value": "",
+            "maxlength": "",
+            "placeholder": "G-XXXXXXXXXX",
+            "prepend": "",
+            "append": ""
+        },
+        {
+            "aria-label": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "key": "field_dorotape_tracking_meta",
+            "label": "Meta (Facebook) pixel ID",
+            "name": "tracking_meta_pixel_id",
+            "type": "text",
+            "instructions": "Numbers only. Leave empty to turn it off. Counted as Advertisement on the cookie banner.",
+            "default_value": "",
+            "maxlength": "",
+            "placeholder": "1234567890",
+            "prepend": "",
+            "append": ""
         }
     ],
     "location": [
@@ -768,5 +904,5 @@
     "display_title": "",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1792793566
+    "modified": 1796378279
 }

@@ -291,6 +291,7 @@ require get_template_directory() . '/inc/form-emails.php';
 require get_template_directory() . '/inc/non-blocking-styles.php';
 require get_template_directory() . '/inc/script-placement.php';
 require get_template_directory() . '/inc/mxchat.php';
+require get_template_directory() . '/inc/tracking.php';
 require get_template_directory() . '/inc/background-shape.php';
 require get_template_directory() . '/inc/product-card.php';
 require get_template_directory() . '/inc/product-row.php';
