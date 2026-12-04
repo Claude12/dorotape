@@ -95,7 +95,9 @@ if ( $dt_slides ) {
 						'alt'           => '',
 						'loading'       => $dt_lead && $dt_is_first ? 'eager' : 'lazy',
 						'fetchpriority' => $dt_lead && $dt_is_first ? 'high' : 'auto',
-						'decoding'      => 'async',
+						// The page's main image is drawn as soon as it arrives;
+						// "async" let the browser hold it back (PageSpeed LCP).
+						'decoding'      => $dt_lead && $dt_is_first ? 'auto' : 'async',
 						'sizes'         => '100vw',
 					)
 				);
@@ -139,7 +141,7 @@ if ( $dt_slides ) {
 					'alt'           => '',
 					'loading'       => $dt_is_first ? 'eager' : 'lazy',
 					'fetchpriority' => $dt_is_first ? 'high' : 'auto',
-					'decoding'      => 'async',
+					'decoding'      => $dt_is_first ? 'auto' : 'async',
 					'sizes'         => '100vw',
 				)
 			);
